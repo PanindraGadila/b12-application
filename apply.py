@@ -9,17 +9,21 @@ def submit_application():
     url = "https://b12.io/apply/submission"
     secret = "hello-there-from-b12"
     
-    # Payload with your specific details
+    # Correctly building links from GitHub default environment variables
+    server_url = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+    repo = os.environ.get("GITHUB_REPOSITORY", "user/repo")
+    run_id = os.environ.get("GITHUB_RUN_ID", "0")
+
     payload = {
         "timestamp": datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%f')[:-3] + 'Z',
         "name": "Panindra Kumar Gadila",
         "email": "panigadila@gmail.com",
         "resume_link": "https://linkedin.com/in/panindra97",
-        "repository_link": os.environ.get("GITHUB_REPOSITORY_URL"),
-        "action_run_link": f"{os.environ.get('GITHUB_REPOSITORY_URL')}/actions/runs/{os.environ.get('GITHUB_RUN_ID')}"
+        "repository_link": f"{server_url}/{repo}",
+        "action_run_link": f"{server_url}/{repo}/actions/runs/{run_id}"
     }
 
-    # Canonicalize JSON: No extra whitespace, alphabetical keys, UTF-8 encoded
+    # Canonicalize JSON (Strict formatting)
     body = json.dumps(payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
 
     # HMAC-SHA256 signature
@@ -29,7 +33,6 @@ def submit_application():
         "X-Signature-256": f"sha256={signature}"
     }
 
-    # Execute POST request
     response = requests.post(url, data=body, headers=headers)
     
     if response.status_code == 200:
